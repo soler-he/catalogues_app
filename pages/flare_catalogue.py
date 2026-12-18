@@ -84,19 +84,18 @@ gb.configure_column(
 # gb.configure_grid_options(onCellDoubleClicked=onCellDoubleClickedHandler)
 # gb.configure_grid_options(onCellClicked=onCellDoubleClickedHandler)
 
-# Make NaT values invisible without removing them
-cell_stylejscode = JsCode("""
-        function(params) {
-                console.log(params.value);
-                if (params.value === 'NaT') {
-                        return {
-                                'color':'rgb(0, 0, 0, 0.0)',
-                                /// 'backgroundColor':'white'
-                        }
-                }
-};
+# Format datetime strings to always show YYYY-MM-DD HH:MM:SS (including seconds)
+# Returns empty string for NaT values
+datetime_formatter = JsCode("""
+function(params) {
+    if (!params.value || params.value === 'NaT') { return ''; }
+    return params.value.substring(0, 19).replace('T', ' ');
+}
 """)
-gb.configure_columns(column_names=time_columns, cellStyle=cell_stylejscode)
+
+for col in time_columns:
+    if col in df_flare.columns:
+        gb.configure_column(col, valueFormatter=datetime_formatter)
 
 
 gridOptions = gb.build()
@@ -160,7 +159,7 @@ sleep(0.01)
 with details_container:
     with st.container(border=True):
         if (type(grid2['selected_rows']).__name__ == "NoneType"):
-            st.write('Select rows to see details and obtain radio spectrograms!')
+            st.write('Select rows to see details and obtain radio spectrograms.')
         else:
             st.write(grid2['selected_rows'])
             for crocs_link in grid2['selected_rows']['IP Radio Bursts'].values:
@@ -174,9 +173,9 @@ with details_container:
             # st.image(grid2['selected_rows']['IP Radio Bursts'].values[0])
             st.write('Plots obtained from https://parker.gsfc.nasa.gov/crocs.html')
 
-st.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">To download the shown table as csv file, move the mouse over it and click on the <i class="fa-solid fa-download"></i> icon in the top right of the table.', unsafe_allow_html=True)
+# st.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">To download the shown table as csv file, move the mouse over it and click on the <i class="fa-solid fa-download"></i> icon in the top right of the table.', unsafe_allow_html=True)
 
 st.markdown(
-    get_download_link(f"{fname}.csv", "Click here to download the full catalogue containing all columns as csv file!"),
+    get_download_link(f"{fname}.csv", '<span style="font-size:20px;"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"><i class="fa-solid fa-download"></i> Click here to download the full catalogue containing all columns as csv file.</span>'),
     unsafe_allow_html=True
 )

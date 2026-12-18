@@ -84,19 +84,18 @@ for key in df_cme.keys():
 # gb.configure_side_bar()  # TODO: not working?
 # gb.configure_default_column(filter=True, groupable=True, value=True, enableRowGroup=True, aggFunc="sum")
 
-# Make NaT values invisible without removing them
-cell_stylejscode = JsCode("""
-        function(params) {
-                console.log(params.value);
-                if (params.value === 'NaT') {
-                        return {
-                                'color':'rgb(0, 0, 0, 0.0)',
-                                /// 'backgroundColor':'white'
-                        }
-                }
-};
+# Format datetime strings to always show YYYY-MM-DD HH:MM:SS (including seconds)
+# Returns empty string for NaT values
+datetime_formatter = JsCode("""
+function(params) {
+    if (!params.value || params.value === 'NaT') { return ''; }
+    return params.value.substring(0, 19).replace('T', ' ');
+}
 """)
-gb.configure_columns(column_names=time_columns, cellStyle=cell_stylejscode)
+
+for col in time_columns:
+    if col in df_cme.columns:
+        gb.configure_column(col, valueFormatter=datetime_formatter)
 
 gridOptions = gb.build()
 # gridOptions['pagination'] = True
@@ -128,16 +127,22 @@ grid1 = AgGrid(df_cme, show_toolbar=True, height=500, gridOptions=gridOptions,
 
 
 if (type(grid1['selected_rows']).__name__ == "NoneType"):
-    st.write('Select rows to see details!')
+    st.write('Select rows to see details.')
 else:
     st.write(grid1['selected_rows'])
     # st.image(grid1['selected_rows']['IP Radio Bursts'].values[0])
 
-st.write('Note for values marked with `*`: Acceleration is uncertain due to either poor height measurement or a small number of height-time measurements')
+st.markdown(
+    "Note for values marked with:<br>"
+    "`o` — Associated flare was fully or partly *occulted*, so no flare class could be assigned.<br>"
+    "`u` — The association between the flare and the SOLER CME was *unclear*.<br>"
+    "`*` — Acceleration is uncertain due to poor height measurements or few height–time measurements.",
+    unsafe_allow_html=True,
+)
 
-st.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">To download the shown table as csv file, move the mouse over it and click on the <i class="fa-solid fa-download"></i> icon in the top right of the table.', unsafe_allow_html=True)
+# st.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">To download the shown table as csv file, move the mouse over it and click on the <i class="fa-solid fa-download"></i> icon in the top right of the table.', unsafe_allow_html=True)
 
 st.markdown(
-    get_download_link(f"{fname}.csv", "Click here to download the full catalogue containing all columns as csv file!"),
+    get_download_link(f"{fname}.csv", '<span style="font-size:20px;"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"><i class="fa-solid fa-download"></i> Click here to download the full catalogue containing all columns as csv file.</span>'),
     unsafe_allow_html=True
 )

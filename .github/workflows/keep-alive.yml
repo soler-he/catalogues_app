@@ -1,18 +1,27 @@
 name: Keep Streamlit app alive
 on:
   schedule:
-    - cron: '0 */12 * * *'
+    - cron: '0 0 */5 * *'  # every 5 days
 
   workflow_dispatch:
 
 jobs:
   build-and-probe:
     permissions:
-      contents: read
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
+
+      - name: Keep repository active
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          echo "Last run: $(date -u)" > .github/keep-alive.txt
+          git add .github/keep-alive.txt
+          git commit -m "chore: keep repository active [skip ci]" || echo "Nothing to commit"
+          git push
 
       - name: Build Docker Image
         run: docker build -t my-probe-image -f probe-action/Dockerfile .
